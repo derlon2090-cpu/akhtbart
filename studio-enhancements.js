@@ -248,12 +248,13 @@ integritySection.innerHTML = `<div class="step-title"><span class="step-number">
       <h4>عرض الأسئلة</h4>
       <label><input id="shuffleQuestions" type="checkbox" checked> خلط ترتيب الأسئلة لكل طالب</label>
       <label><input id="shuffleOptions" type="checkbox" checked> خلط خيارات الاختيار من متعدد</label>
+      <label><input id="showStudentResult" type="checkbox" checked> إظهار الدرجة للطالب بعد التسليم</label>
       <label class="field">مؤقت كل سؤال بالثواني (0 = معطل)<input id="perQuestionSec" class="input" type="number" min="0" max="3600" value="0"></label>
     </div>
     <div class="policy-group">
       <h4>حماية المحتوى</h4>
       <label><input id="disableCopy" type="checkbox" checked> تعطيل نسخ الأسئلة وتحديدها</label>
-      <label><input id="protectScreens" type="checkbox"> علامة مائية باسم الطالب وإخفاء الأسئلة عند الطباعة</label>
+      <label><input id="protectScreens" type="checkbox"> علامة مائية باسم الطالب وإخفاء الأسئلة عند فقدان التركيز أو الطباعة</label>
       <small class="muted">لقطات الشاشة وتصوير الجهاز ممكنان خارج المتصفح.</small>
     </div>
     <div class="policy-group">
@@ -274,6 +275,7 @@ function integritySettingsValue() {
     trackTabSwitches,
     tabSwitchLimit: trackTabSwitches ? Number($("#tabSwitchLimit").value) || 0 : 0,
     protectScreens: $("#protectScreens").checked,
+    showStudentResult: $("#showStudentResult").checked,
     disableCopy: $("#disableCopy").checked,
     shuffleQuestions: $("#shuffleQuestions").checked,
     shuffleOptions: $("#shuffleOptions").checked,
@@ -481,6 +483,7 @@ function resetQuizBuilder() {
   renderRegistrationFields();
   $("#trackTabSwitches").checked = true;
   $("#protectScreens").checked = false;
+  $("#showStudentResult").checked = true;
   $("#tabSwitchLimit").value = 3;
   syncTabTracking();
   $("#perQuestionSec").value = 0;
@@ -803,6 +806,7 @@ editQuiz = function (id) {
   };
   $("#trackTabSwitches").checked = integrity.trackTabSwitches !== false;
   $("#protectScreens").checked = integrity.protectScreens === true;
+  $("#showStudentResult").checked = integrity.showStudentResult !== false;
   $("#tabSwitchLimit").value = integrity.tabSwitchLimit;
   syncTabTracking();
   $("#perQuestionSec").value = integrity.perQuestionSec;

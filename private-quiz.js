@@ -18,7 +18,8 @@ let quiz = null,
   questionDeadline = 0,
   lastTimedIndex = -1,
   locked = false,
-  lastBlurAt = 0;
+  lastBlurAt = 0,
+  captureMaskTimer = null;
 const esc = (v) =>
   String(v ?? "").replace(
     /[&<>"']/g,
@@ -246,7 +247,7 @@ function render() {
     questionDeadline = Date.now() + per * 1000;
   }
   $("#content").innerHTML =
-    `<div class="progress-card"><div class="progress-wrap"><span><b>السؤال ${index + 1}</b> من ${questions.length}</span>${per ? `<span>وقت السؤال <b id="questionTimer">${mmss(per)}</b></span>` : ""}${quiz.integritySettings?.trackTabSwitches === false ? "" : `<span>مؤشرات النزاهة ${violations}</span>`}</div><div class="progress"><i style="width:${((index + 1) / questions.length) * 100}%"></i></div></div><div class="panel protected-question">${questionWatermark()}${steps(2)}<div class="qnum">${q.type === "text" ? "إجابة قصيرة" : q.type === "multi" ? "اختر كل الإجابات الصحيحة" : q.type === "boolean" ? "صح أو خطأ" : "اختر إجابة واحدة"}</div><h1 class="question">${esc(q.prompt)}</h1><div class="answers">${
+    `<div class="progress-card"><div class="progress-wrap"><span><b>السؤال ${index + 1}</b> من ${questions.length}</span>${per ? `<span>وقت السؤال <b id="questionTimer">${mmss(per)}</b></span>` : ""}${quiz.integritySettings?.trackTabSwitches === false ? "" : `<span>مؤشرات النزاهة ${violations}</span>`}</div><div class="progress"><i style="width:${((index + 1) / questions.length) * 100}%"></i></div></div><div class="panel protected-question">${questionWatermark()}${quiz.integritySettings?.protectScreens ? '<div class="question-privacy" aria-hidden="true">تظهر الأسئلة عند العودة إلى نافذة الاختبار.</div>' : ""}${steps(2)}<div class="qnum">${q.type === "text" ? "إجابة قصيرة" : q.type === "multi" ? "اختر كل الإجابات الصحيحة" : q.type === "boolean" ? "صح أو خطأ" : "اختر إجابة واحدة"}</div><h1 class="question">${esc(q.prompt)}</h1><div class="answers">${
       q.type === "text"
         ? `<textarea id="textAnswer" class="answer-text" rows="4" placeholder="اكتب إجابتك هنا…">${esc(answers[index] || "")}</textarea>`
         : (q.type === "boolean" ? ["صح", "خطأ"] : q.options)
@@ -346,6 +347,10 @@ async function submit() {
     questions = [];
     applyIntegrityPolicy();
     $("#timerbox").classList.add("hidden");
+    if (p.completed || quiz.integritySettings?.showStudentResult === false) {
+      $("#content").innerHTML = `<div class="panel success" role="status"><div class="success-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 4 4L19 6"/></svg></div><h1>تم الحل</h1><dl class="submission-receipt"><div><dt>اسم الطالب</dt><dd>${esc(p.participantName || participantName)}</dd></div><div><dt>زمن الحل</dt><dd><bdi>${mmss(p.durationSec)}</bdi></dd></div></dl></div>`;
+      return;
+    }
     $("#content").innerHTML =
       `<div class="panel success">${steps(3)}<div class="success-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 4 4L19 6"/></svg></div><div class="eyebrow">تم استلام المشاركة بنجاح</div><div class="score">${p.needsReview ? "قيد المراجعة" : esc(p.earnedPoints)}${p.needsReview ? "" : `<span style="font-size:20px;color:var(--muted)"> / ${esc(p.totalPoints)}</span>`}</div><h1>${p.needsReview ? "تم استلام الإجابات" : p.passed ? "أحسنت، اجتزت الاختبار" : "تم حفظ إجاباتك"}</h1><p class="desc">${esc(quiz.completionMessage || p.message)} · زمن الحل ${mmss(p.durationSec)}${p.needsReview ? " · الدرجة قيد المراجعة" : ` · النسبة ${esc(p.score)}%`}</p></div>`;
   } catch (error) {
@@ -394,10 +399,24 @@ function questionWatermark() {
   }).format(startedAt)}`;
   return `<div class="question-watermark" aria-hidden="true">${`<span>${esc(label)}</span>`.repeat(3)}</div>`;
 }
+function syncQuestionPrivacy() {
+  const obscure = questions.length && !locked && quiz?.integritySettings?.protectScreens &&
+    (document.hidden || !document.hasFocus() || captureMaskTimer !== null);
+  document.documentElement.classList.toggle("quiz-screen-concealed", Boolean(obscure));
+}
+function maskCaptureShortcut() {
+  clearTimeout(captureMaskTimer);
+  captureMaskTimer = setTimeout(() => {
+    captureMaskTimer = null;
+    syncQuestionPrivacy();
+  }, 1600);
+  syncQuestionPrivacy();
+}
 function applyIntegrityPolicy() {
   const active = questions.length > 0 && !locked;
   document.documentElement.classList.toggle("integrity-lock", active && Boolean(quiz?.integritySettings?.disableCopy));
   document.documentElement.classList.toggle("hide-printed-questions", active && Boolean(quiz?.integritySettings?.protectScreens));
+  syncQuestionPrivacy();
 }
 function showLocked() {
   applyIntegrityPolicy();
@@ -406,11 +425,14 @@ function showLocked() {
   $("#content").innerHTML =
     `<div class="panel">${steps(2)}<div class="eyebrow">تم إيقاف المحاولة</div><h1>تجاوزت حد مخالفات النزاهة</h1><p class="desc">تم قفل الاختبار تلقائيًا وتسجيل الحوادث للمشرف. تواصل مع مسؤول الاختبار إذا كنت تعتقد أن ذلك حدث بالخطأ.</p></div>`;
 }
+window.addEventListener("focus", syncQuestionPrivacy);
 document.addEventListener("visibilitychange", () => {
+  syncQuestionPrivacy();
   if (document.hidden && questions.length && !locked)
     void integrity("tab_hidden", "غادر تبويب الاختبار");
 });
 window.addEventListener("blur", () => {
+  syncQuestionPrivacy();
   if (!questions.length || locked || Date.now() - lastBlurAt < 1200) return;
   lastBlurAt = Date.now();
   void integrity("window_blur", "فقدت نافذة الاختبار التركيز");
@@ -424,6 +446,14 @@ for (const event of ["copy", "cut", "contextmenu"])
       event,
     );
   });
+for (const event of ["keydown", "keyup"]) {
+  document.addEventListener(event, (e) => {
+    if (questions.length && !locked && quiz?.integritySettings?.protectScreens && e.key === "PrintScreen") {
+      e.preventDefault();
+      maskCaptureShortcut();
+    }
+  });
+}
 document.addEventListener("keydown", (e) => {
   if (
     document.querySelector(".protected-question") &&

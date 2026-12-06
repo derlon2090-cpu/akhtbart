@@ -96,6 +96,7 @@
 }
 .question-watermark {
   position: absolute;
+  z-index: 1;
   inset: 0;
   display: grid;
   align-content: space-evenly;
@@ -103,7 +104,7 @@
   pointer-events: none;
   overflow: hidden;
   color: var(--navy);
-  opacity: .13;
+  opacity: .16;
   user-select: none;
 }
 .question-watermark span {
@@ -112,6 +113,47 @@
   text-align: center;
   font-weight: 700;
   transform: rotate(-13deg);
+}
+.question-privacy {
+  display: none;
+}
+.quiz-screen-concealed .protected-question > :not(.question-privacy) {
+  visibility: hidden;
+}
+.quiz-screen-concealed .question-privacy {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  color: var(--ink);
+  background: var(--card);
+}
+.submission-receipt {
+  margin: 24px auto 0;
+  max-width: 400px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--soft);
+  text-align: start;
+}
+.submission-receipt div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 12px 0;
+}
+.submission-receipt div + div {
+  border-top: 1px solid var(--line);
+}
+.submission-receipt dd {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }
 @media print {
   .hide-printed-questions body > * { display: none !important; }
