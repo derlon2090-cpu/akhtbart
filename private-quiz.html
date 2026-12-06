@@ -11,16 +11,16 @@
     <style>
       :root {
         color-scheme: light;
-        --moe-blue: #138f9d;
-        --moe-blue-dark: #0e2a47;
-        --moe-teal: #18b7ad;
-        --moe-green: #28c59d;
-        --brand-orange: #e4ad48;
-        --navy: #0e2a47;
+        --moe-blue: #087664;
+        --moe-blue-dark: #17334d;
+        --moe-teal: #167e6c;
+        --moe-green: #3b9a73;
+        --brand-orange: #e1ba69;
+        --navy: #17334d;
         --ink: #263247;
         --muted: #6e7c91;
         --line: #dce5ef;
-        --soft: #edf8f7;
+        --soft: #edf7f2;
         --page: #f3f8f8;
         --card: #fff;
         --danger: #dc5b6b;
@@ -40,7 +40,7 @@
       body {
         min-height: 100vh;
         color: var(--ink);
-        background: radial-gradient(circle at 14% 18%, rgba(22, 143, 181, 0.08), transparent 25%), linear-gradient(180deg, #eaf6fb 0, #f7fbfd 420px, #f2f9fc 100%);
+        background: radial-gradient(circle at 14% 18%, rgba(22, 143, 181, 0.08), transparent 25%), linear-gradient(180deg, #eaf6ef 0, #f7fbf8 420px, #f0f7f3 100%);
       }
       button,
       input,
@@ -58,7 +58,7 @@
         min-height: 330px;
         padding: 24px clamp(18px, 4vw, 64px) 82px;
         color: #fff;
-        background: linear-gradient(118deg, #0e2a47 0%, #124861 48%, #18a99f 105%);
+        background: linear-gradient(118deg, #17334d 0%, #184a4b 48%, #0c6959 105%);
       }
       .hero:before {
         content: "";
@@ -66,7 +66,7 @@
         inset: 0;
         z-index: -1;
         opacity: 0.2;
-        background-image: radial-gradient(circle, #28c59d 0 3px, transparent 3.4px), radial-gradient(circle, #e4ad48 0 2px, transparent 2.4px);
+        background-image: radial-gradient(circle, #3b9a73 0 3px, transparent 3.4px), radial-gradient(circle, #e1ba69 0 2px, transparent 2.4px);
         background-size:
           34px 34px,
           34px 34px;
@@ -635,13 +635,12 @@
       html[data-theme="dark"] .progress {
         background: #23424e;
       }
-      .integrity-lock,
-      .integrity-lock * {
+      .integrity-lock .protected-question,
+      .integrity-lock .protected-question * {
         -webkit-user-select: none;
         user-select: none;
       }
-      .integrity-lock input,
-      .integrity-lock textarea {
+      .integrity-lock .protected-question textarea {
         -webkit-user-select: text;
         user-select: text;
       }
@@ -716,12 +715,16 @@
         }
       }
     </style>
+
+<link rel="icon" type="image/png" href="/images/ikhtibarati-mark.png">
+<link rel="stylesheet" href="/brand.css">
   </head>
   <body>
+    <div id="networkStatus" class="quiz-network-status" role="status" hidden>انقطع الاتصال. تُحفظ إجاباتك على هذا المتصفح وتبقى مدة الاختبار سارية.</div>
     <header class="hero">
       <div class="hero-top">
         <div class="ministry-brand">
-          <span class="logo-shell"><img src="/images/ikhtibarati-logo.png" alt="شعار اختباراتي" /></span><span class="ministry-copy"><b>منصة اختباراتي</b><small>اختبارات ذكية · نتائج موثوقة</small></span>
+          <span class="logo-shell"><img src="/images/ikhtibarati-mark.png" alt="شعار اختباراتي" /></span><span class="ministry-copy"><b>منصة اختباراتي</b><small>اختبارات ذكية · نتائج موثوقة</small></span>
         </div>
         <button class="theme-btn" id="quizThemeToggle" type="button" aria-label="تبديل المظهر">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">

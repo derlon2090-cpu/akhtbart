@@ -1,0 +1,129 @@
+:root {
+  --brand-navy: #17334d;
+  --brand-green: #087664;
+  --brand-mint: #8bd5bf;
+  --brand-paper: #f3f8f5;
+  --brand-line: #dce9e3;
+  --brand-gold: #e1ba69;
+}
+.students-page {
+  --ink: var(--brand-navy);
+  --teal: var(--brand-green);
+  --lime: var(--brand-gold);
+  --paper: var(--brand-paper);
+  --line: var(--brand-line);
+}
+.students-page .hero {
+  background: linear-gradient(115deg, #17334d, #184a4b 65%, #0c6959);
+}
+.students-page .brandmark,
+.brand-mark img,
+.logo-shell img,
+.brand-logo {
+  display: block;
+  object-fit: contain;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.brand-mark {
+  background: none !important;
+  border: 0;
+  overflow: visible;
+}
+.brand-mark img {
+  object-fit: contain;
+}
+.logo-shell {
+  display: block;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+.brand-logo {
+  width: 106px;
+  height: 112px;
+}
+.quiz-policy {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 20px;
+}
+.quiz-policy h4 { margin: 0 0 12px; }
+.policy-group {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+.policy-group label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+.policy-group input[type="checkbox"] {
+  accent-color: var(--brand-green);
+}
+.quiz-network-status {
+  position: sticky;
+  z-index: 10;
+  top: 0;
+  padding: .65rem 1rem;
+  text-align: center;
+  font-size: .85rem;
+  color: #573b03;
+  background: #fff0c9;
+}
+.field-hint {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: .83rem;
+}
+.quiz-window {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  margin: 8px 0;
+  font-size: .85rem;
+}
+.protected-question {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+}
+.question-watermark {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: space-evenly;
+  justify-items: center;
+  pointer-events: none;
+  overflow: hidden;
+  color: var(--navy);
+  opacity: .13;
+  user-select: none;
+}
+.question-watermark span {
+  max-width: 85%;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-weight: 700;
+  transform: rotate(-13deg);
+}
+@media print {
+  .hide-printed-questions body > * { display: none !important; }
+  .hide-printed-questions body::before {
+    content: "طباعة أسئلة هذا الاختبار معطّلة.";
+    display: block;
+    color: #000;
+  }
+}
+
+html:not([data-theme="light"]) .shell,
+html:not([data-theme="light"]) .login-wrap {
+  --accent: #75cdb2;
+  --accent-hover: #9edbc9;
+}

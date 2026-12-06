@@ -58,24 +58,31 @@ const quizTemplates = {
   },
 };
 
-const localDateTimeValue = (date) => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+const quizDateFormat = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Riyadh", year: "numeric", month: "2-digit", day: "2-digit",
+  hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
+const localDateTimeValue = (date) => quizDateFormat.format(date).replace(" ", "T");
+const scheduleDate = (value) => value ? new Date(`${value}+03:00`).toISOString() : null;
+const scheduleLabel = new Intl.DateTimeFormat("ar-SA-u-ca-gregory", {
+  dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Riyadh",
+});
 function initializeNewQuizSchedule() {
   const start = $("#quizForm")?.elements.namedItem("startsAt"),
     end = $("#quizForm")?.elements.namedItem("endsAt");
   if (!start || !end) return;
-  const now = new Date(),
-    rounded = new Date(Math.ceil(now.getTime() / 300000) * 300000),
-    today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  start.min = localDateTimeValue(today);
-  start.value = localDateTimeValue(rounded);
-  end.min = start.value;
+  start.min = "";
+  start.value = "";
+  end.min = "";
 }
 function syncQuizSchedule() {
   const start = $("#quizForm")?.elements.namedItem("startsAt"),
     end = $("#quizForm")?.elements.namedItem("endsAt");
   if (!start || !end) return;
   end.min = start.value || start.min;
-  if (end.value && end.min && end.value <= end.min) end.value = "";
+  end.setCustomValidity(start.value && end.value && end.value <= start.value
+    ? "يجب أن يكون موعد الإغلاق بعد موعد الفتح."
+    : "");
 }
 
 function renderRegistrationFields(fields = defaultRegistrationFields()) {
@@ -92,7 +99,7 @@ function addRegistrationField(field = {}) {
   const row = document.createElement("div");
   row.className = "registration-field";
   row.dataset.fieldId = id;
-  row.innerHTML = `<input class="input field-label" maxlength="120" value="${esc(field.label || "حقل مخصص")}" aria-label="اسم الحقل"><select class="field-type" aria-label="نوع الحقل"><option value="text">نص</option><option value="email">بريد إلكتروني</option><option value="number">رقم</option><option value="select">قائمة خيارات</option><option value="checkbox">إقرار / موافقة</option></select><label class="required-toggle"><input class="field-required" type="checkbox" ${field.required !== false ? "checked" : ""}> مطلوب</label>${id === "name" ? '<span class="badge">أساسي</span>' : '<button class="btn ghost remove-field" type="button">حذف</button>'}<input class="input field-options ${field.type === "select" ? "" : "hidden"}" maxlength="800" value="${esc((field.options || []).join("، "))}" placeholder="خيارات القائمة مفصولة بفاصلة" style="grid-column:1/-1">`;
+  row.innerHTML = `<input class="input field-label" maxlength="120" value="${esc(field.label || "حقل مخصص")}" aria-label="اسم الحقل"><select class="field-type" aria-label="نوع الحقل"><option value="text">نص</option><option value="email">بريد إلكتروني</option><option value="school_email">بريد مدرسي</option><option value="number">رقم</option><option value="select">قائمة خيارات</option><option value="checkbox">إقرار / موافقة</option></select><label class="required-toggle"><input class="field-required" type="checkbox" ${field.required !== false ? "checked" : ""}> مطلوب</label>${id === "name" ? '<span class="badge">أساسي</span>' : '<button class="btn ghost remove-field" type="button">حذف</button>'}<input class="input field-options ${field.type === "select" ? "" : "hidden"}" maxlength="800" value="${esc((field.options || []).join("، "))}" placeholder="خيارات القائمة مفصولة بفاصلة" style="grid-column:1/-1">`;
   root.append(row);
   row.querySelector(".field-type").value = field.type || "text";
   row.querySelector(".field-type").onchange = (e) => row.querySelector(".field-options").classList.toggle("hidden", e.target.value !== "select");
@@ -235,11 +242,38 @@ $("#addRegistrationField").onclick = () => addRegistrationField();
 
 const integritySection = document.createElement("section");
 integritySection.className = "card step-card";
-integritySection.innerHTML = `<div class="step-title"><span class="step-number">3</span><div><h3>نزاهة الاختبار</h3><p>اضبط الحماية والخلط والمؤقت وفق طبيعة التقييم.</p></div></div><div class="form-grid"><label class="field">حد مغادرة الصفحة (0 = تسجيل فقط)<input id="tabSwitchLimit" class="input" type="number" min="0" max="20" value="3"></label><label class="field">مؤقت كل سؤال بالثواني (0 = معطل)<input id="perQuestionSec" class="input" type="number" min="0" max="3600" value="0"></label><label><input id="disableCopy" type="checkbox" checked> تعطيل النسخ والتحديد والقائمة اليمنى</label><label><input id="shuffleQuestions" type="checkbox" checked> خلط ترتيب الأسئلة لكل طالب</label><label><input id="shuffleOptions" type="checkbox" checked> خلط الخيارات لكل طالب</label></div>`;
+integritySection.innerHTML = `<div class="step-title"><span class="step-number">3</span><div><h3>عرض الأسئلة والنزاهة</h3></div></div>
+  <div class="quiz-policy">
+    <div class="policy-group">
+      <h4>عرض الأسئلة</h4>
+      <label><input id="shuffleQuestions" type="checkbox" checked> خلط ترتيب الأسئلة لكل طالب</label>
+      <label><input id="shuffleOptions" type="checkbox" checked> خلط خيارات الاختيار من متعدد</label>
+      <label class="field">مؤقت كل سؤال بالثواني (0 = معطل)<input id="perQuestionSec" class="input" type="number" min="0" max="3600" value="0"></label>
+    </div>
+    <div class="policy-group">
+      <h4>حماية المحتوى</h4>
+      <label><input id="disableCopy" type="checkbox" checked> تعطيل نسخ الأسئلة وتحديدها</label>
+      <label><input id="protectScreens" type="checkbox"> علامة مائية باسم الطالب وإخفاء الأسئلة عند الطباعة</label>
+      <small class="muted">لقطات الشاشة وتصوير الجهاز ممكنان خارج المتصفح.</small>
+    </div>
+    <div class="policy-group">
+      <h4>مغادرة التبويب</h4>
+      <label><input id="trackTabSwitches" type="checkbox" checked> رصد مغادرة تبويب الاختبار</label>
+      <label class="field">حد المغادرات قبل القفل (0 = تسجيل فقط)<input id="tabSwitchLimit" class="input" type="number" min="0" max="20" value="3"></label>
+    </div>
+  </div>`;
 document.querySelector("#registrationFields")?.closest(".step-card")?.after(integritySection);
+function syncTabTracking() {
+  $("#tabSwitchLimit").disabled = !$("#trackTabSwitches").checked;
+}
+$("#trackTabSwitches").addEventListener("change", syncTabTracking);
+
 function integritySettingsValue() {
+  const trackTabSwitches = $("#trackTabSwitches").checked;
   return {
-    tabSwitchLimit: Number($("#tabSwitchLimit").value) || 0,
+    trackTabSwitches,
+    tabSwitchLimit: trackTabSwitches ? Number($("#tabSwitchLimit").value) || 0 : 0,
+    protectScreens: $("#protectScreens").checked,
     disableCopy: $("#disableCopy").checked,
     shuffleQuestions: $("#shuffleQuestions").checked,
     shuffleOptions: $("#shuffleOptions").checked,
@@ -443,8 +477,12 @@ function resetQuizBuilder() {
   f.elements.attempts.value = 1;
   f.elements.completion.value = "تم تسليم إجاباتك بنجاح. شكرًا لمشاركتك.";
   initializeNewQuizSchedule();
+  syncQuizSchedule();
   renderRegistrationFields();
+  $("#trackTabSwitches").checked = true;
+  $("#protectScreens").checked = false;
   $("#tabSwitchLimit").value = 3;
+  syncTabTracking();
   $("#perQuestionSec").value = 0;
   $("#disableCopy").checked = $("#shuffleQuestions").checked = $("#shuffleOptions").checked = true;
   $("#questions").innerHTML = "";
@@ -679,8 +717,8 @@ $("#quizForm").onsubmit = async (e) => {
         durationSec: Number(d.get("duration")) * 60,
         passingScore: Number(d.get("passing")),
         maxAttempts: Number(d.get("attempts")),
-        startsAt: d.get("startsAt") ? new Date(d.get("startsAt")).toISOString() : null,
-        endsAt: d.get("endsAt") ? new Date(d.get("endsAt")).toISOString() : null,
+        startsAt: scheduleDate(d.get("startsAt")),
+        endsAt: scheduleDate(d.get("endsAt")),
         password: d.get("password"),
         completionMessage: d.get("completion"),
         published: d.has("published"),
@@ -706,13 +744,20 @@ $("#quizForm").onsubmit = async (e) => {
   }
 };
 
+function quizScheduleStatus(quiz) {
+  if (!quiz.published) return "غير منشور";
+  if (quiz.isActive) return "متاح الآن";
+  if (quiz.startsAt && new Date(quiz.startsAt) > new Date()) return "مجدول";
+  return "مغلق";
+}
+
 loadQuizzes = async function () {
   try {
     const { r, p } = await api("/api/studio/quizzes");
     if (!r.ok) throw Error();
     quizCatalog = p.quizzes;
     renderActiveQuizLinks(quizCatalog);
-    $("#quizList").innerHTML = quizCatalog.map((q) => `<article class="card card-pad link-card"><div><div class="actions"><span class="badge ${q.published ? "" : "wait"}">${q.published ? "منشور" : "مسودة"}</span><span class="muted">${q.questionCount} سؤال · ${Math.ceil(q.durationSec / 60)} دقيقة</span></div><h3 style="margin:10px 0 0">${esc(q.title)}</h3><code class="link-code" dir="ltr">${esc(quizLink(q))}</code></div><div class="actions"><button class="btn secondary copyquiz" data-slug="${esc(q.slug)}">نسخ الرابط</button><button class="btn secondary showqr" data-slug="${esc(q.slug)}">QR</button><a class="btn secondary" href="${esc(quizLink(q))}" target="_blank" rel="noopener">معاينة</a>${role === "viewer" ? "" : `<button class="btn secondary editquiz" data-id="${esc(q.quizId)}">تعديل</button><button class="btn secondary togglequiz" data-id="${esc(q.quizId)}" data-published="${!q.published}">${q.published ? "إيقاف" : "نشر"}</button>`}${["manager", "superadmin"].includes(role) ? `<button class="btn secondary responses" data-id="${esc(q.quizId)}">النتائج</button>` : ""}</div><div id="qr-${esc(q.quizId)}" class="quiz-qr hidden" style="grid-column:1/-1"></div><div id="review-${esc(q.quizId)}" style="grid-column:1/-1"></div></article>`).join("") || '<div class="card empty">لا توجد اختبارات بعد. اختر أحد القوالب وابدأ أول اختبار.</div>';
+    $("#quizList").innerHTML = quizCatalog.map((q) => `<article class="card card-pad link-card"><div><div class="actions"><span class="badge ${q.isActive ? "" : "wait"}">${esc(quizScheduleStatus(q))}</span><span class="muted">${q.questionCount} سؤال · ${Math.ceil(q.durationSec / 60)} دقيقة</span></div><h3 style="margin:10px 0 0">${esc(q.title)}</h3><div class="quiz-window muted">${q.startsAt ? `<span>الفتح ${scheduleLabel.format(new Date(q.startsAt))}</span>` : ""}${q.endsAt ? `<span>الإغلاق ${scheduleLabel.format(new Date(q.endsAt))}</span>` : ""}</div><code class="link-code" dir="ltr">${esc(quizLink(q))}</code></div><div class="actions"><button class="btn secondary copyquiz" data-slug="${esc(q.slug)}">نسخ الرابط</button><button class="btn secondary showqr" data-slug="${esc(q.slug)}">QR</button><a class="btn secondary" href="${esc(quizLink(q))}" target="_blank" rel="noopener">معاينة</a>${role === "viewer" ? "" : `<button class="btn secondary editquiz" data-id="${esc(q.quizId)}">تعديل</button><button class="btn secondary togglequiz" data-id="${esc(q.quizId)}" data-published="${!q.published}">${q.published ? "إيقاف" : "نشر"}</button>`}${["manager", "superadmin"].includes(role) ? `<button class="btn secondary responses" data-id="${esc(q.quizId)}">النتائج</button>` : ""}</div><div id="qr-${esc(q.quizId)}" class="quiz-qr hidden" style="grid-column:1/-1"></div><div id="review-${esc(q.quizId)}" style="grid-column:1/-1"></div></article>`).join("") || '<div class="card empty">لا توجد اختبارات بعد. اختر أحد القوالب وابدأ أول اختبار.</div>';
     $$(".copyquiz").forEach(
       (x) =>
         (x.onclick = async () => {
@@ -746,7 +791,7 @@ editQuiz = function (id) {
     f.elements.namedItem(k).value = v;
   f.elements.namedItem("published").checked = q.published;
   for (const key of ["startsAt", "endsAt"]) f.elements.namedItem(key).value = q[key] ? localDateTimeValue(new Date(q[key])) : "";
-  f.elements.namedItem("startsAt").min = q.startsAt ? f.elements.namedItem("startsAt").value : "";
+  f.elements.namedItem("startsAt").min = "";
   syncQuizSchedule();
   const integrity = {
     tabSwitchLimit: 0,
@@ -756,7 +801,10 @@ editQuiz = function (id) {
     perQuestionSec: 0,
     ...q.integritySettings,
   };
+  $("#trackTabSwitches").checked = integrity.trackTabSwitches !== false;
+  $("#protectScreens").checked = integrity.protectScreens === true;
   $("#tabSwitchLimit").value = integrity.tabSwitchLimit;
+  syncTabTracking();
   $("#perQuestionSec").value = integrity.perQuestionSec;
   $("#disableCopy").checked = integrity.disableCopy;
   $("#shuffleQuestions").checked = integrity.shuffleQuestions;
@@ -807,7 +855,9 @@ loadResponses = async function (quizId) {
 };
 
 initializeNewQuizSchedule();
-$("#quizForm").elements.namedItem("startsAt").addEventListener("change", syncQuizSchedule);
+for (const field of ["startsAt", "endsAt"]) {
+  $("#quizForm").elements.namedItem(field).addEventListener("input", syncQuizSchedule);
+}
 renderRegistrationFields();
 updateQuestionCount();
 
@@ -859,11 +909,11 @@ async function printVerifiedReport(response) {
   const feedback = response.aiFeedback || {},
     win = open("", "_blank");
   if (!win) return;
-  win.document.write(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>تقرير ${esc(response.name)}</title><style>@page{size:A4;margin:16mm}body{font-family:Tahoma,Arial;color:#172033}header{display:flex;justify-content:space-between;border-bottom:4px solid #4f46e5;padding-bottom:18px}.score{font-size:42px;color:#4f46e5}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:24px 0}.box{border:1px solid #d8dee9;border-radius:14px;padding:16px}li{margin:8px 0}.qr svg{width:120px;height:120px}</style><body><header><div><h1>تقرير نتيجة موثّق</h1><p>${esc(response.quizTitle)}</p></div><div class="qr">${svg}</div></header><h2>${esc(response.name)}</h2><div class="score">${esc(displayGrade(response))}</div><p>النسبة: ${esc(response.score)}% · تاريخ الإصدار: ${new Date(response.issuedAt || Date.now()).toLocaleString("ar-SA")} · مخالفات النزاهة: ${response.integritySummary?.violationCount || 0}</p><div class="grid"><section class="box"><h3>نقاط القوة</h3><ul>${(feedback.strengths || ["أتم الطالب التقييم وحُفظت نتيجته."]).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section><section class="box"><h3>مفاهيم تحتاج مراجعة</h3><ul>${(feedback.learningGaps || ["راجع شرح الأسئلة التي لم تُجب عنها بصورة صحيحة."]).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section></div><section class="box"><h3>ملخص التصحيح</h3><p>${esc(feedback.studentSummary || "احتُسبت الدرجة وفق مفتاح الإجابة المعتمد.")}</p></section><p>رمز التحقق: <b dir="ltr">${esc(response.verificationCode || "غير صادر")}</b></p></body></html>`);
+  win.document.write(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>تقرير ${esc(response.name)}</title><style>@page{size:A4;margin:16mm}body{font-family:Tahoma,Arial;color:#172033}header{display:flex;justify-content:space-between;border-bottom:4px solid #087664;padding-bottom:18px}.score{font-size:42px;color:#087664}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:24px 0}.box{border:1px solid #d8dee9;border-radius:14px;padding:16px}li{margin:8px 0}.qr svg{width:120px;height:120px}</style><body><header><div><h1>تقرير نتيجة موثّق</h1><p>${esc(response.quizTitle)}</p></div><div class="qr">${svg}</div></header><h2>${esc(response.name)}</h2><div class="score">${esc(displayGrade(response))}</div><p>النسبة: ${esc(response.score)}% · تاريخ الإصدار: ${new Date(response.issuedAt || Date.now()).toLocaleString("ar-SA")} · مخالفات النزاهة: ${response.integritySummary?.violationCount || 0}</p><div class="grid"><section class="box"><h3>نقاط القوة</h3><ul>${(feedback.strengths || ["أتم الطالب التقييم وحُفظت نتيجته."]).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section><section class="box"><h3>مفاهيم تحتاج مراجعة</h3><ul>${(feedback.learningGaps || ["راجع شرح الأسئلة التي لم تُجب عنها بصورة صحيحة."]).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section></div><section class="box"><h3>ملخص التصحيح</h3><p>${esc(feedback.studentSummary || "احتُسبت الدرجة وفق مفتاح الإجابة المعتمد.")}</p></section><p>رمز التحقق: <b dir="ltr">${esc(response.verificationCode || "غير صادر")}</b></p></body></html>`);
   const reportStyle = win.document.querySelector("style");
-  if (reportStyle) reportStyle.textContent = reportStyle.textContent.replaceAll("#4f46e5", "#18b7ad");
+  if (reportStyle) reportStyle.textContent = reportStyle.textContent.replaceAll("#087664", "#167e6c");
   const reportHeading = win.document.querySelector("header");
-  if (reportHeading) reportHeading.insertAdjacentHTML("afterbegin", '<img src="/images/ikhtibarati-logo.png" alt="شعار اختباراتي" style="width:72px;height:72px;object-fit:cover;border-radius:15px;margin-left:16px">');
+  if (reportHeading) reportHeading.insertAdjacentHTML("afterbegin", '<img src="/images/ikhtibarati-logo.png" alt="شعار اختباراتي" style="width:72px;height:72px;object-fit:contain;margin-left:16px">');
   win.document.close();
   setTimeout(() => win.print(), 500);
 }
