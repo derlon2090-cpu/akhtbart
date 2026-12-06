@@ -52,42 +52,33 @@
         display: none !important;
       }
       .hero {
+        --hero-navy: #17334d;
+        --hero-teal: #11534f;
+        --hero-green: #087664;
+        --hero-mint-glow: #8bd5bf48;
+        --hero-gold-glow: #e1ba6950;
         position: relative;
         isolation: isolate;
         overflow: hidden;
         min-height: 330px;
         padding: 24px clamp(18px, 4vw, 64px) 82px;
         color: #fff;
-        background: linear-gradient(118deg, #17334d 0%, #184a4b 48%, #0c6959 105%);
+        background:
+          radial-gradient(ellipse at 3% 100%, var(--hero-gold-glow), transparent 29%),
+          radial-gradient(ellipse at 16% 2%, var(--hero-mint-glow), transparent 43%),
+          linear-gradient(252deg, var(--hero-navy) 9%, var(--hero-teal) 53%, var(--hero-green) 100%);
       }
-      .hero:before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        z-index: -1;
-        opacity: 0.2;
-        background-image: radial-gradient(circle, #3b9a73 0 3px, transparent 3.4px), radial-gradient(circle, #e1ba69 0 2px, transparent 2.4px);
-        background-size:
-          34px 34px,
-          34px 34px;
-        background-position:
-          calc(100% - 44px) 52px,
-          calc(100% - 27px) 69px;
-        mask-image: linear-gradient(90deg, transparent 30%, #000 100%);
-      }
-      .hero:after {
+      .hero::before {
         content: "";
         position: absolute;
         z-index: -1;
-        width: 620px;
-        height: 620px;
-        left: -230px;
-        bottom: -500px;
-        border: 38px solid rgba(24, 183, 173, 0.13);
+        width: clamp(310px, 49vw, 720px);
+        aspect-ratio: 1;
+        left: -14vw;
+        bottom: -85%;
+        border: 1px solid #e1ba6966;
         border-radius: 50%;
-        box-shadow:
-          0 0 0 52px rgba(40, 197, 157, 0.08),
-          0 0 0 104px rgba(228, 173, 72, 0.04);
+        box-shadow: 0 0 0 24px #8bd5bf0d, 0 0 0 52px #8bd5bf12;
       }
       .hero-top {
         display: flex;
@@ -103,22 +94,23 @@
         gap: 13px;
       }
       .logo-shell {
+        position: relative;
+        isolation: isolate;
         width: 82px;
         height: 82px;
-        padding: 0;
-        border: 1px solid rgba(255, 255, 255, 0.15);
-        border-radius: 18px;
-        background: #fff;
-        display: grid;
-        place-items: center;
-        overflow: hidden;
-        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.24);
+      }
+      .logo-shell::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset: -16px -12px;
+        background: radial-gradient(ellipse, #e8f8eabd 0%, #a6d8c48c 32%, transparent 70%);
       }
       .logo-shell img {
         display: block;
         width: 100%;
         height: 100%;
-        object-fit: cover;
+        object-fit: contain;
       }
       .ministry-copy b,
       .ministry-copy small {
@@ -130,12 +122,12 @@
       .ministry-copy small {
         margin-top: 3px;
         font-size: 10px;
-        color: rgba(255, 255, 255, 0.72);
+        color: #d8eee7;
       }
       .theme-btn {
         width: 46px;
         height: 46px;
-        border: 1px solid rgba(40, 197, 157, 0.5);
+        border: 1px solid #8bd5bf99;
         border-radius: 15px;
         background: rgba(255, 255, 255, 0.09);
         color: #fff;
@@ -145,7 +137,11 @@
         backdrop-filter: blur(10px);
       }
       .theme-btn:hover {
-        background: rgba(24, 183, 173, 0.18);
+        background: #8bd5bf30;
+      }
+      .theme-btn:focus-visible {
+        outline: 2px solid #e1ba69;
+        outline-offset: 3px;
       }
       .theme-btn svg {
         width: 21px;
@@ -161,9 +157,10 @@
         align-items: center;
         gap: 7px;
         padding: 7px 12px;
-        border: 1px solid rgba(255, 255, 255, 0.35);
+        border: 1px solid #e1ba6980;
         border-radius: 999px;
-        background: rgba(255, 255, 255, 0.12);
+        color: #ffe4a9;
+        background: #17334d4d;
         font-size: 11px;
         font-weight: 600;
       }
@@ -176,7 +173,7 @@
       .hero-copy p {
         max-width: 700px;
         margin: auto;
-        color: rgba(255, 255, 255, 0.83);
+        color: #e5f2ee;
         font-size: 14px;
         line-height: 1.9;
       }
@@ -602,6 +599,13 @@
       }
       html[data-theme="dark"] body {
         background: radial-gradient(circle at 15% 18%, rgba(22, 143, 181, 0.16), transparent 28%), linear-gradient(180deg, #0a2935, #0b2029);
+      }
+      html[data-theme="dark"] .hero {
+        --hero-navy: #0c2135;
+        --hero-teal: #103d3d;
+        --hero-green: #075b4d;
+        --hero-mint-glow: #81cfb233;
+        --hero-gold-glow: #d4a95736;
       }
       html[data-theme="dark"] .hero-wave {
         background: var(--page);
