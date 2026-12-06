@@ -92,6 +92,7 @@ async function load() {
     }
     quiz = p.quiz;
     syncQuizChrome();
+    if (p.receipt) return showSubmissionReceipt(p.receipt);
     applyIntegrityPolicy();
     if (p.resume) {
       questions = p.resume.questions;
@@ -151,6 +152,9 @@ function registrationControl(field) {
     return `<label class="participant-check"><input id="${esc(id)}" data-participant="${esc(field.id)}" type="checkbox" ${required}><span>${esc(field.label)}${field.required ? " *" : ""}</span></label>`;
   if (field.type === "select")
     return `<div class="field"><label for="${esc(id)}">${esc(field.label)}${field.required ? " *" : ""}</label><select id="${esc(id)}" data-participant="${esc(field.id)}" ${required}><option value="">اختر…</option>${(field.options || []).map((x) => `<option>${esc(x)}</option>`).join("")}</select></div>`;
+  if (field.type === "arabic_name") {
+    return `<div class="field"><label for="${id}">${esc(field.label)} *</label><input id="${id}" data-participant="${esc(field.id)}" type="text" lang="ar" dir="rtl" maxlength="100" autocomplete="name" aria-describedby="${id}_hint" required><small class="field-hint" id="${id}_hint">اكتب ثلاثة أجزاء من اسمك بالحروف العربية فقط.</small></div>`;
+  }
   const schoolEmail = field.type === "school_email",
     email = schoolEmail || field.type === "email",
     hint = schoolEmail ? `<small class="field-hint" id="${id}_hint">يجب أن ينتهي البريد بـ <bdi>@jzb.moe.gov.sa</bdi></small>` : "",
@@ -168,9 +172,7 @@ function showGate(error = "", values = {}) {
   }
   $("#startForm").onsubmit = start;
   const nameInput = $("#participant_name");
-  if (nameInput && quiz.registrationFields?.some(field => field.type === "school_email" && field.required)) {
-    nameInput.addEventListener("input", () => nameInput.setCustomValidity(""));
-  }
+  nameInput?.addEventListener("input", () => nameInput.setCustomValidity(""));
 }
 async function start(e) {
   e.preventDefault();
@@ -182,7 +184,16 @@ async function start(e) {
         input.type === "checkbox" ? input.checked : input.value),
   );
   const nameInput = $("#participant_name");
-  if (nameInput && quiz.registrationFields?.some(field => field.type === "school_email" && field.required)) {
+  const arabicNameRequired = quiz.registrationFields?.some(field => field.id === "name" && field.type === "arabic_name");
+  if (nameInput && arabicNameRequired) {
+    const normalized = nameInput.value.normalize("NFKC").trim().replace(/\s+/g, " ");
+    if (!/^(?:[\u0621-\u063A\u0641-\u064A][\u064B-\u0652\u0670]*)+(?: (?:[\u0621-\u063A\u0641-\u064A][\u064B-\u0652\u0670]*)+){2}$/u.test(normalized)) {
+      nameInput.setCustomValidity("اكتب اسمك الثلاثي بالحروف العربية فقط، مثل محمد أحمد القحطاني.");
+      nameInput.reportValidity();
+      return;
+    }
+    participantData.name = normalized;
+  } else if (nameInput && quiz.registrationFields?.some(field => field.type === "school_email" && field.required)) {
     const parts = nameInput.value.normalize("NFKC").trim().split(/\s+/u);
     if (parts.length < 3 || parts.some(part => !/^[\p{L}\p{M}]+(?:[-’'][\p{L}\p{M}]+)*$/u.test(part))) {
       nameInput.setCustomValidity("اكتب اسمك الثلاثي بالحروف.");
@@ -336,6 +347,10 @@ function tick() {
     void submit();
   }
 }
+function showSubmissionReceipt(receipt) {
+  clearState();
+  $("#content").innerHTML = `<div class="panel success" role="status"><div class="success-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 4 4L19 6"/></svg></div><h1>تم الحل</h1><dl class="submission-receipt"><div><dt>اسم الطالب</dt><dd>${esc(receipt.participantName || participantName)}</dd></div><div><dt>زمن الحل</dt><dd><bdi>${mmss(receipt.durationSec)}</bdi></dd></div></dl></div>`;
+}
 async function submit() {
   if (!questions.length || submitting) return;
   submitting = true;
@@ -348,10 +363,7 @@ async function submit() {
     questions = [];
     applyIntegrityPolicy();
     $("#timerbox").classList.add("hidden");
-    if (p.completed || quiz.integritySettings?.showStudentResult === false) {
-      $("#content").innerHTML = `<div class="panel success" role="status"><div class="success-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 4 4L19 6"/></svg></div><h1>تم الحل</h1><dl class="submission-receipt"><div><dt>اسم الطالب</dt><dd>${esc(p.participantName || participantName)}</dd></div><div><dt>زمن الحل</dt><dd><bdi>${mmss(p.durationSec)}</bdi></dd></div></dl></div>`;
-      return;
-    }
+    if (p.completed || quiz.integritySettings?.showStudentResult === false) return showSubmissionReceipt(p);
     $("#content").innerHTML =
       `<div class="panel success">${steps(3)}<div class="success-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 4 4L19 6"/></svg></div><div class="eyebrow">تم استلام المشاركة بنجاح</div><div class="score">${p.needsReview ? "قيد المراجعة" : esc(p.earnedPoints)}${p.needsReview ? "" : `<span style="font-size:20px;color:var(--muted)"> / ${esc(p.totalPoints)}</span>`}</div><h1>${p.needsReview ? "تم استلام الإجابات" : p.passed ? "أحسنت، اجتزت الاختبار" : "تم حفظ إجاباتك"}</h1><p class="desc">${esc(quiz.completionMessage || p.message)} · زمن الحل ${mmss(p.durationSec)}${p.needsReview ? " · الدرجة قيد المراجعة" : ` · النسبة ${esc(p.score)}%`}</p></div>`;
   } catch (error) {
